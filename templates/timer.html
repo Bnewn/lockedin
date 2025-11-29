@@ -1,0 +1,184 @@
+{% extends "layout.html" %}
+
+{% block title %}Timer{% endblock %}
+
+{% block main %}
+    <article style="text-align: center; max-width: 600px; margin: 2rem auto;">
+        <h2 id="session-type" style="color: #d32f2f;">Work Session</h2>
+
+        <div id="timer" style="font-size: 5rem; font-weight: bold; margin: 2rem 0;">25:00</div>
+
+        <div style="margin: 2rem 0;">
+            <label for="task-select">Working on:</label>
+            <select id="task-select" style="max-width: 300px; margin: 0 auto;">
+                <option value="">No specific task</option>
+                {% if tasks %}
+                    {% for task in tasks %}
+                        <option value="{{ task.id }}">{{ task.title }}</option>
+                    {% endfor %}
+                {% endif %}
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap;">
+            <button id="start-btn" onclick="startTimer()">▶️ Start</button>
+            <button id="pause-btn" onclick="pauseTimer()" class="secondary" disabled>⏸️ Pause</button>
+            <button id="reset-btn" onclick="resetTimer()" class="contrast">🔄 Reset</button>
+            <button id="skip-btn" onclick="skipSession()" class="outline">⏭️ Skip</button>
+        </div>
+
+        <div style="margin-top: 2rem;">
+            <p><strong>Session Count:</strong> <span id="session-count">0</span></p>
+            <p><small>Sessions until long break: <span id="sessions-until-long">{{ settings.sessions_until_long_break or 4 }}</span></small></p>
+        </div>
+    </article>
+
+    <script>
+        // User's custom settings with fallback defaults
+        const workDuration = {{ settings.work_duration or 25 }} * 60;
+        const shortBreak = {{ settings.short_break or 5 }} * 60;
+        const longBreak = {{ settings.long_break or 15 }} * 60;
+        const sessionsUntilLong = {{ settings.sessions_until_long_break or 4 }};
+
+        let timeLeft = workDuration;
+        let timerInterval = null;
+        let sessionCount = 0;
+        let currentSessionType = 'work';
+
+        function initTimer() {
+            timeLeft = workDuration;
+            currentSessionType = 'work';
+            updateDisplay();
+            updateSessionTypeLabel();
+        }
+
+        function startTimer() {
+            if (timerInterval) {
+                console.log('Timer already running');
+                return;
+            }
+
+            console.log('Starting timer with', timeLeft, 'seconds');
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+
+                if (timeLeft <= 0) {
+                    console.log('Timer completed!');
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    handleSessionComplete();
+                }
+            }, 1000);
+
+            document.getElementById('start-btn').disabled = true;
+            document.getElementById('pause-btn').disabled = false;
+        }
+
+        function pauseTimer() {
+            console.log('Timer paused');
+            clearInterval(timerInterval);
+            timerInterval = null;
+            document.getElementById('start-btn').disabled = false;
+            document.getElementById('pause-btn').disabled = true;
+        }
+
+        function resetTimer() {
+            console.log('Timer reset');
+            clearInterval(timerInterval);
+            timerInterval = null;
+            initTimer();
+            document.getElementById('start-btn').disabled = false;
+            document.getElementById('pause-btn').disabled = true;
+        }
+
+        function skipSession() {
+            console.log('Session skipped');
+            clearInterval(timerInterval);
+            timerInterval = null;
+            handleSessionComplete();
+        }
+
+        function handleSessionComplete() {
+            const completedSessionType = currentSessionType;
+
+            // Get selected task
+            const taskSelect = document.getElementById('task-select');
+            const selectedTaskId = taskSelect.value || null;
+
+            // Calculate duration
+            const duration = Math.ceil((completedSessionType === 'work' ? workDuration :
+                                        (completedSessionType === 'short_break' ? shortBreak : longBreak)) / 60);
+
+            console.log('Logging session:', completedSessionType, duration, 'minutes');
+
+            // Log session to backend
+            fetch('/log_session', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    duration: duration,
+                    session_type: completedSessionType,
+                    task_id: selectedTaskId
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Session logged:', data);
+                if (data.success) {
+                    alert(`${completedSessionType.replace('_', ' ').toUpperCase()} complete! 🎉`);
+
+                }
+            })
+            .catch(error => {
+                console.error('Error logging session:', error);
+            });
+
+            // NOW move to next session type
+            if (completedSessionType === 'work') {
+                sessionCount++;
+                document.getElementById('session-count').textContent = sessionCount;
+
+                // Update sessions until long break
+                const remaining = sessionsUntilLong - (sessionCount % sessionsUntilLong);
+                document.getElementById('sessions-until-long').textContent = remaining === sessionsUntilLong ? sessionsUntilLong : remaining;
+
+                // Check if it's time for long break
+                if (sessionCount % sessionsUntilLong === 0) {
+                    currentSessionType = 'long_break';
+                    timeLeft = longBreak;
+                } else {
+                    currentSessionType = 'short_break';
+                    timeLeft = shortBreak;
+                }
+            } else {
+                // After any break, go back to work
+                currentSessionType = 'work';
+                timeLeft = workDuration;
+            }
+
+            updateDisplay();
+            updateSessionTypeLabel();
+            document.getElementById('start-btn').disabled = false;
+            document.getElementById('pause-btn').disabled = true;
+        }
+
+        function updateDisplay() {
+            let minutes = Math.floor(timeLeft / 60);
+            let seconds = timeLeft % 60;
+            document.getElementById('timer').textContent =
+                `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function updateSessionTypeLabel() {
+            const label = currentSessionType.replace('_', ' ').toUpperCase();
+            const labelElement = document.getElementById('session-type');
+            labelElement.textContent = label;
+            }
+
+        // Initialize on page load
+        console.log('Timer page loaded, initializing...');
+        initTimer();
+    </script>
+{% endblock %}

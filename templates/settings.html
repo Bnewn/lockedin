@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Index
+{% endblock %}
+
+{% block main %}
+    <article style="max-width: 600px; margin: 2rem auto;">
+        <h2> ⚙️ Pomodoro Timer Settings ⚙️</h2>
+
+        <form action= "/settings" method= "post">
+            <label for= "work_duration">
+            Work Duration (minutes)
+            <input type="number" id="work_duration" name="work_duration"
+                    value="{{ settings.work_duration }}" min="1" max="120" required>
+            <small>How long you want to focus (default: 25 minutes)</small>
+            </label>
+
+            <label for= "short_break">
+            Short Break (minutes)
+            <input type="number" id="short_break" name="short_break"
+                    value="{{ settings.short_break }}" min="1" max="30" required>
+            <small>Short break between work sessions (default: 5 minutes)</small>
+            </label>
+
+            <label for= "long_break">
+            Long Break (minutes)
+            <input type="number" id="long_break" name="long_break"
+                    value="{{ settings.long_break }}" min="1" max="60" required>
+            <small>Longer break after multiple work sessions (default: 15 minutes)</small>
+            </label>
+
+            <label for= "sessions_until_long_break">
+            Sessions Until Long Break
+            <input type="number" id="sessions_until_long_break" name="sessions_until_long_break"
+                    value="{{ settings.sessions_until_long_break }}" min="1" max="60" required>
+            <small>How many work sessions before a long break (default: 4 sessions)</small>
+            </label>
+
+            <button type="submit">Save Settings</button>
+        </form>
+    </article>
+
+{% endblock %}

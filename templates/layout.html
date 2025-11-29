@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Locked In - {% block title %}{% endblock %}</title>
+
+    <!-- Pico CSS for minimal styling -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+
+    <!-- Custom styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <nav class="container-fluid">
+        <ul>
+            <li><strong><a href="/">🎯 Locked In</a></strong></li>
+        </ul>
+        <ul>
+            {% if session.user_id %}
+                <li><a href="/">Dashboard</a></li>
+                <li><a href="/timer">Timer</a></li>
+                <li><a href="/settings">Settings</a></li>
+                <li><a href="/change_password">Change Password</a></li>
+                <li><a href="/logout">Logout ({{ session.username }})</a></li>
+            {% else %}
+                <li><a href="/login">Login</a></li>
+                <li><a href="/register">Register</a></li>
+            {% endif %}
+            <li>
+                <button id="theme-toggle" class="outline" style="padding: 0.5rem 1rem; margin: 0;" title="Toggle theme">
+                    <span id="theme-icon">🌙</span>
+                </button>
+            </li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <article>{{ message }}</article>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block main %}{% endblock %}
+    </main>
+
+    <footer class="container">
+        <small>Built with Flask | CS50 Final Project- Brandon Nguyen</small>
+    </footer>
+
+    <script>
+    // Check for saved theme preference or default to 'light'
+    const currentTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', currentTheme);
+    updateThemeIcon(currentTheme);
+
+    // Theme toggle button
+    document.getElementById('theme-toggle').addEventListener('click', function() {
+        let theme = document.documentElement.getAttribute('data-theme');
+        let newTheme = theme === 'light' ? 'dark' : 'light';
+
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        updateThemeIcon(newTheme);
+    });
+
+    function updateThemeIcon(theme) {
+        const icon = document.getElementById('theme-icon');
+        if (theme === 'light') {
+            icon.textContent = '🌙';  // Moon for dark mode option
+        } else {
+            icon.textContent = '☀️';  // Sun for light mode option
+        }
+    }
+</script>
+</body>
+</html>

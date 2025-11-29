@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Index
+{% endblock %}
+
+{% block main %}
+    <h2>Welcome, {{ session.username }}</h2>
+
+        <article>
+            <h4>📊 Today's Sessions</h4>
+            <h2>{{ today_sessions }}</h2>
+        </article>
+        <article>
+            <h4>🔥 Total Sessions</h4>
+            <h2>{{ total_sessions }}</h2>
+        </article>
+    </div>
+
+    <article>
+        <h3>📝 My Tasks</h3>
+
+        <form action="/add_task" method="post" style="margin-bottom: 1rem;">
+            <div style="display: flex; gap: 0.5rem;">
+                <input type="text" name="title" placeholder="Add a new task..." required>
+                <button type="submit">Add</button>
+            </div>
+        </form>
+
+        {% if tasks %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                        <tr style="{% if task.completed %} opacity: 0.5; text-decoration: line-through;{% endif %}">
+                            <td>{{ task.title }}</td>
+                            <td>
+                                {% if task.completed %}
+                                    ✅ Complete
+                                {% else %}
+                                    ⏳ Pending
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="/toggle_task/{{ task.id }}" role="button" class="outline secondary" style="padding: 0.25rem 0.5rem; margin-right: 0.5rem;">
+                                    {% if task.completed %}
+                                        Undo
+                                    {% else %}
+                                        Complete
+                                    {% endif %}
+                                </a>
+                                <a href="/delete_task/{{ task.id }}" role="button" class="outline contrast" style="padding: 0.25rem 0.5rem;">Delete</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p><em>No tasks yet. Add one above and start locking in!</em></p>
+        {% endif %}
+
+        <a href="/timer" role="button" style="margin-top: 1rem;">Start Pomodoro Timer →</a>
+    </article>
+{% endblock %}
